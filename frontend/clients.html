@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerenciar Clientes - Mini Mercado</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        .dashboard-container {
+            width: 95%;
+            max-width: 1200px;
+            margin: 6rem auto 2rem auto;
+            padding: 2rem;
+            background: var(--bg-card);
+            backdrop-filter: blur(12px);
+            border-radius: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 2rem;
+        }
+        th, td {
+            text-align: left;
+            padding: 1rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        th {
+            color: var(--text-muted);
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 0.05em;
+        }
+        tr:hover {
+            background: rgba(255, 255, 255, 0.02);
+        }
+        .actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+        .btn-small {
+            padding: 0.5rem 0.75rem;
+            font-size: 0.75rem;
+            border-radius: 8px;
+        }
+        .btn-delete {
+            background: #ef4444;
+        }
+        .btn-delete:hover {
+            background: #dc2626;
+        }
+        .header-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .scrollable-list {
+            max-height: 70vh;
+            overflow-y: auto;
+            padding-right: 0.5rem;
+        }
+        .scrollable-list::-webkit-scrollbar {
+            width: 6px;
+        }
+        .scrollable-list::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 10px;
+        }
+        .scrollable-list::-webkit-scrollbar-thumb {
+            background: rgba(99, 102, 241, 0.3);
+            border-radius: 10px;
+        }
+        .scrollable-list::-webkit-scrollbar-thumb:hover {
+            background: rgba(99, 102, 241, 0.5);
+        }
+        .scrollable-form {
+            max-height: 70vh;
+            overflow-y: auto;
+            padding-right: 0.5rem;
+        }
+        .scrollable-form::-webkit-scrollbar {
+            width: 6px;
+        }
+        .scrollable-form::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 10px;
+        }
+        .scrollable-form::-webkit-scrollbar-thumb {
+            background: rgba(99, 102, 241, 0.3);
+            border-radius: 10px;
+        }
+        .scrollable-form::-webkit-scrollbar-thumb:hover {
+            background: rgba(99, 102, 241, 0.5);
+        }
+        /* Modal Custom */
+        #custom-confirm {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            backdrop-filter: blur(4px);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background: var(--bg-card);
+            padding: 2rem;
+            border-radius: 20px;
+            border: 1px solid rgba(255,255,255,0.1);
+            max-width: 400px;
+            width: 90%;
+            text-align: center;
+        }
+        .back-btn {
+            position: absolute;
+            top: 2rem;
+            left: 2rem;
+            width: auto;
+            padding: 0.5rem 1.25rem;
+            background: rgba(255,255,255,0.05);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+    </style>
+</head>
+<body class="dashboard-page">
+    <button class="back-btn" onclick="window.location.href='admin.html'">
+        <span>←</span> Voltar
+    </button>
+
+    <div class="dashboard-container">
+        <header style="margin-bottom: 3rem; text-align: center;">
+            <h1>Gestão de Clientes</h1>
+            <p class="subtitle">Cadastre e gerencie clientes e administradores</p>
+        </header>
+
+        <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 2rem; align-items: start;">
+            <!-- Lado Esquerdo: Lista/CRUD -->
+            <div class="scrollable-list" style="background: rgba(255,255,255,0.02); padding: 1.5rem; border-radius: 20px; border: 1px solid rgba(255,255,255,0.05);">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                    <h2>Clientes Cadastrados</h2>
+                </div>
+                <table id="clients-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 50px;">#</th>
+                            <th>Nome</th>
+                            <th>CPF</th>
+                            <th>Rua</th>
+                            <th>Nº</th>
+                            <th>Bairro</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="clients-list">
+                        <!-- Preenchido via JS -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Lado Direito: Cadastro -->
+            <div style="background: rgba(255,255,255,0.05); padding: 2rem; border-radius: 20px; border: 1px solid rgba(255,255,255,0.1); position: sticky; top: 1rem;">
+                <h3 style="margin-bottom: 1.5rem;" id="form-title">Novo Cliente</h3>
+                <div class="scrollable-form">
+                    <form id="form-register-client">
+                        <div class="form-group">
+                            <label>Nome Completo</label>
+                            <input type="text" id="reg-nome" placeholder="Ex: João Silva" required>
+                        </div>
+                        <div class="form-group">
+                            <label>CPF</label>
+                            <input type="text" id="reg-cpf" placeholder="000.000.000-00">
+                        </div>
+                        <div class="form-group">
+                            <label>E-mail</label>
+                            <input type="email" id="reg-email" placeholder="Ex: joao@email.com" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Telefone</label>
+                            <input type="text" id="reg-telefone" placeholder="(00) 00000-0000">
+                        </div>
+                        <div class="form-group">
+                            <label>CEP</label>
+                            <input type="text" id="reg-cep" placeholder="00000-000">
+                        </div>
+                        <div class="form-group">
+                            <label>Rua</label>
+                            <input type="text" id="reg-rua" placeholder="Rua / Avenida">
+                        </div>
+                        <div class="form-group">
+                            <label>Número</label>
+                            <input type="text" id="reg-numero" placeholder="Nº">
+                        </div>
+                        <div class="form-group">
+                            <label>Bairro</label>
+                            <input type="text" id="reg-bairro" placeholder="Bairro">
+                        </div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1rem;">
+                            <button type="submit" class="btn-small" style="padding: 0.75rem;" id="btn-save">Salvar</button>
+                            <button type="button" class="btn-small" style="background: rgba(255,255,255,0.1);" id="btn-clear" onclick="cancelEdit()">Limpar</button>
+                            <button type="button" class="btn-small" style="display: none; background: #ef4444; grid-column: span 2;" id="btn-cancel" onclick="cancelEdit()">Cancelar Edição</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Confirmação Customizado -->
+    <div id="custom-confirm">
+        <div class="modal-content">
+            <h3 style="margin-bottom: 1rem;">Confirmar Exclusão</h3>
+            <p style="margin-bottom: 2rem; color: var(--text-muted);">Deseja realmente excluir este cliente? Esta ação não pode ser desfeita.</p>
+            <div style="display: flex; gap: 1rem;">
+                <button class="btn-small btn-delete" id="confirm-yes" style="flex: 1;">Sim, Excluir</button>
+                <button class="btn-small" id="confirm-no" style="flex: 1; background: rgba(255,255,255,0.1);">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+        <script src="notifications.js?v=3"></script>
+    <script>
+        // Máscara telefone
+        function phoneMask(value) {
+            if (!value) return "";
+            value = value.replace(/\D/g, "");
+            value = value.replace(/(\d{2})(\d)/, "($1) $2");
+            value = value.replace(/(\d{5})(\d)/, "$1-$2");
+            return value;
+        }
+        // Máscara CEP
+        function cepMask(value) {
+            if (!value) return "";
+            value = value.replace(/\D/g, "");
+            value = value.replace(/(\d{5})(\d)/, "$1-$2");
+            return value;
+        }
+        // Máscara CPF
+        function cpfMask(value) {
+            if (!value) return "";
+            value = value.replace(/\D/g, "");
+            value = value.replace(/(\d{3})(\d)/, "$1.$2");
+            value = value.replace(/(\d{3})(\d)/, "$1.$2");
+            value = value.replace(/(\d{3})(\d{1,2})$/, "$1-$2");
+            return value;
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const tel = document.getElementById('reg-telefone');
+            if (tel) {
+                tel.addEventListener('input', e => {
+                    let v = e.target.value.replace(/\D/g, "");
+                    if (v.length > 11) v = v.slice(0, 11);
+                    if (v.length > 10) {
+                        v = v.replace(/^(\d{2})(\d{5})(\d{4}).*/, "($1) $2-$3");
+                    } else if (v.length > 5) {
+                        v = v.replace(/^(\d{2})(\d{4})(\d{0,4}).*/, "($1) $2-$3");
+                    } else if (v.length > 2) {
+                        v = v.replace(/^(\d{2})(\d{0,5}).*/, "($1) $2");
+                    } else {
+                        v = v.replace(/^(\d*)/, "($1");
+                    }
+                    e.target.value = v;
+                });
+            }
+            
+            const cep = document.getElementById('reg-cep');
+            if (cep) {
+                cep.addEventListener('input', e => {
+                    let v = e.target.value.replace(/\D/g, "");
+                    if (v.length > 8) v = v.slice(0, 8);
+                    v = v.replace(/^(\d{5})(\d{0,3}).*/, "$1-$2");
+                    e.target.value = v;
+                });
+            }
+            
+            const cpf = document.getElementById('reg-cpf');
+            if (cpf) {
+                cpf.addEventListener('input', e => {
+                    let v = e.target.value.replace(/\D/g, "");
+                    if (v.length > 11) v = v.slice(0, 11);
+                    v = v.replace(/^(\d{3})(\d{3})(\d{3})(\d{0,2}).*/, "$1.$2.$3-$4");
+                    if (v.length <= 11) v = v.replace(/^(\d{3})(\d{3})(\d{0,3}).*/, "$1.$2.$3");
+                    if (v.length <= 7) v = v.replace(/^(\d{3})(\d{0,3}).*/, "$1.$2");
+                    e.target.value = v;
+                });
+            }
+        });
+        const API_URL = 'http://' + window.location.host + '/api';
+        let currentClients = [];
+
+        function getToken() {
+            return localStorage.getItem('token');
+        }
+
+        // Carregar clientes
+        async function loadClients() {
+            const token = getToken();
+            console.log('Carregando clientes...');
+            try {
+                const res = await fetch(`${API_URL}/clientes`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (res.status === 401) {
+                    alert('Sessão expirada. Por favor, faça login novamente.');
+                    window.location.href = 'login.html';
+                    return;
+                }
+                if (!res.ok) throw new Error('Falha ao carregar lista');
+                currentClients = await res.json();
+                const list = document.getElementById('clients-list');
+                list.innerHTML = currentClients.map((c, index) => `
+                    <tr>
+                        <td>${index + 1}</td>
+                        <td>${c.nome}</td>
+                        <td>${c.cpf || '-'}</td>
+                        <td>${c.rua || '-'}</td>
+                        <td>${c.numero || '-'}</td>
+                        <td>${c.bairro || '-'}</td>
+                        <td class="actions">
+                            <button class="btn-small btn-edit" data-id="${c.id}" title="Editar">✏️</button>
+                            <button class="btn-small btn-delete" data-id="${c.id}" title="Excluir">🗑️</button>
+                        </td>
+                    </tr>
+                `).join('');
+            } catch (err) {
+                console.error('Erro ao carregar clientes:', err);
+                alert(err.message);
+            }
+        }
+
+        // Event Delegation para a tabela
+        document.getElementById('clients-table').addEventListener('click', function(e) {
+            const btnDelete = e.target.closest('.btn-delete');
+            const btnEdit = e.target.closest('.btn-edit');
+            
+            if (btnDelete) {
+                const id = btnDelete.getAttribute('data-id');
+                deleteClient(id);
+            } else if (btnEdit) {
+                const id = btnEdit.getAttribute('data-id');
+                editClient(parseInt(id));
+            }
+        });
+
+        // Deletar cliente
+        function deleteClient(id) {
+            console.log('Solicitando confirmação para ID:', id);
+            const modal = document.getElementById('custom-confirm');
+            modal.style.display = 'flex';
+
+            const confirmYes = document.getElementById('confirm-yes');
+            const confirmNo = document.getElementById('confirm-no');
+
+            // Limpar event listeners anteriores (clonando os botões)
+            const newYes = confirmYes.cloneNode(true);
+            const newNo = confirmNo.cloneNode(true);
+            confirmYes.parentNode.replaceChild(newYes, confirmYes);
+            confirmNo.parentNode.replaceChild(newNo, confirmNo);
+
+            newYes.addEventListener('click', async () => {
+                modal.style.display = 'none';
+                console.log('Iniciando exclusão do cliente ID:', id);
+                const token = getToken();
+                try {
+                    const res = await fetch(`${API_URL}/clientes/${id}`, {
+                        method: 'DELETE',
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+                    if (res.ok) {
+                        alert('Cliente excluído com sucesso!');
+                        loadClients();
+                    } else {
+                        const error = await res.json();
+                        alert('Erro ao excluir: ' + (error.detail || 'Erro no servidor'));
+                    }
+                } catch (err) {
+                    console.error('Erro na requisição:', err);
+                    alert('Erro de conexão ao excluir.');
+                }
+            });
+
+            newNo.addEventListener('click', () => {
+                modal.style.display = 'none';
+            });
+        }
+
+        // Editar cliente
+        function editClient(id) {
+            console.log('Editando cliente ID:', id);
+            // Usar == para comparar ID (evita erro de string vs number)
+            const client = currentClients.find(c => c.id == id);
+            if (!client) {
+                console.warn('Cliente não encontrado no array local:', id);
+                return;
+            }
+
+            document.getElementById('reg-nome').value = client.nome;
+            document.getElementById('reg-email').value = client.email || '';
+            document.getElementById('reg-telefone').value = client.telefone || '';
+            document.getElementById('reg-cpf').value = client.cpf || '';
+            document.getElementById('reg-cep').value = client.cep || '';
+            document.getElementById('reg-rua').value = client.rua || '';
+            document.getElementById('reg-numero').value = client.numero || '';
+            document.getElementById('reg-bairro').value = client.bairro || '';
+            
+            document.getElementById('form-register-client').setAttribute('data-edit-id', id);
+            document.getElementById('form-title').innerText = 'Editar Cliente';
+            document.getElementById('btn-save').innerText = 'Salvar';
+            document.getElementById('btn-cancel').style.display = 'block';
+            
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function cancelEdit() {
+            document.getElementById('form-register-client').reset();
+            document.getElementById('form-register-client').removeAttribute('data-edit-id');
+            document.getElementById('form-title').innerText = 'Novo Cliente';
+            document.getElementById('btn-save').innerText = 'Salvar';
+            document.getElementById('btn-cancel').style.display = 'none';
+        }
+
+        // Cadastro e edição de cliente
+        document.getElementById('form-register-client').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('btn-save');
+            const originalText = btn.innerText;
+            btn.disabled = true;
+            btn.innerText = 'Salvando...';
+
+            const data = {
+                nome: document.getElementById('reg-nome').value,
+                email: document.getElementById('reg-email').value,
+                cpf: document.getElementById('reg-cpf').value,
+                telefone: document.getElementById('reg-telefone').value,
+                cep: document.getElementById('reg-cep').value,
+                rua: document.getElementById('reg-rua').value,
+                numero: document.getElementById('reg-numero').value,
+                bairro: document.getElementById('reg-bairro').value
+            };
+            const editId = e.target.getAttribute('data-edit-id');
+            const token = getToken();
+            try {
+                let res;
+                if (editId) {
+                    res = await fetch(`${API_URL}/clientes/${editId}`, {
+                        method: 'PUT',
+                        headers: { 
+                            'Authorization': `Bearer ${token}`,
+                            'Content-Type': 'application/json' 
+                        },
+                        body: JSON.stringify(data)
+                    });
+                } else {
+                    res = await fetch(`${API_URL}/clientes`, {
+                        method: 'POST',
+                        headers: { 
+                            'Authorization': `Bearer ${token}`,
+                            'Content-Type': 'application/json' 
+                        },
+                        body: JSON.stringify(data)
+                    });
+                }
+                if (res.ok) {
+                    alert(editId ? 'Cliente atualizado!' : 'Cliente cadastrado!');
+                    cancelEdit();
+                    loadClients();
+                } else {
+                    const error = await res.json();
+                    alert('Erro: ' + (error.detail || 'Verifique os dados'));
+                }
+            } catch (err) {
+                alert('Erro de conexão com o servidor.');
+            } finally {
+                btn.disabled = false;
+                btn.innerText = originalText;
+            }
+        });
+
+        loadClients();
+    </script>
+</body>
+</html>
